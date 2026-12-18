@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <api context="/newsapi" name="NewsAPI" xmlns="http://ws.apache.org/ns/synapse">
-    <resource methods="POST">
+    <resource methods="POST" uri-template="/">
         <inSequence>
-            <switch source="//type">
+            <switch source="json-eval($.type)">
                 <case regex="sports">
-                    <send>
+                    <call>
                         <endpoint>
                             <http method="get" uri-template="https://feeds.bbci.co.uk/sport/rss.xml">
                                 <suspendOnFailure>
@@ -16,10 +16,10 @@
                                 </markForSuspension>
                             </http>
                         </endpoint>
-                    </send>
+                    </call>
                 </case>
                 <case regex="news">
-                    <send>
+                    <call>
                         <endpoint>
                             <http method="get" uri-template="https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml">
                                 <suspendOnFailure>
@@ -31,23 +31,19 @@
                                 </markForSuspension>
                             </http>
                         </endpoint>
-                    </send>
+                    </call>
                 </case>
                 <default>
-                    <payloadFactory media-type="json">
-                        <format>
-							{"message":"Unsuccessful request"}
-						</format>
-                        <args/>
+                    <payloadFactory media-type="json" template-type="default">
+                        <format>{"message":"Unsuccessful request"}</format>
                     </payloadFactory>
                     <respond/>
                 </default>
             </switch>
+            <!-- Convert the RSS (XML) response to JSON before returning it -->
+            <property name="messageType" value="application/json" scope="axis2"/>
+            <respond/>
         </inSequence>
-        <outSequence>
-            <property name="messageType" value="application/json" scope="axis2"></property>
-            <send/>
-        </outSequence>
         <faultSequence/>
     </resource>
 </api>
